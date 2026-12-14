@@ -55,7 +55,9 @@ public class SavsEconomyProvider implements EconomyProvider {
 
     @Override
     public EconomyAccount getAccount(MinecraftServer server, GameProfile profile, String id) {
-        if (id.equals(profile.id().toString())) {
+        // Each player has one account. Accept its UUID name or the currency name ("dollar"),
+        // which several other providers use as the account name.
+        if (id.equals(profile.id().toString()) || id.equals(currency.id().getPath())) {
             return new SavsEconomyAccount(profile, currency, this);
         }
         return null;
