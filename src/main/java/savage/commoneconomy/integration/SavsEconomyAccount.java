@@ -63,36 +63,46 @@ public class SavsEconomyAccount implements EconomyAccount {
     @Override
     public void setBalance(BigInteger value) {
         // Divide by 100 when receiving values from the API to translate raw units back into dollars.
-        EconomyManager.getInstance().setBalance(profile.id(), new BigDecimal(value).divide(new BigDecimal("100")));
+        // Wait for the save, so a balance() right after this sees the new value.
+        EconomyManager.getInstance().setBalance(profile.id(), toDollars(value)).join();
         if (currency instanceof SavsEconomyCurrency ecoCurrency) {
             sendFeedback(TranslationHelper.translate("api.economy.balance_set", ecoCurrency.formatValue(value, true)));
         }
     }
 
+    // increaseBalance and decreaseBalance use addBalance/removeBalance, which change the stored
+    // balance in one safe step. Reading balance() and then calling setBalance lost payments
+    // when two arrived close together, because the second one started from the old balance.
     @Override
     public EconomyTransaction increaseBalance(BigInteger value) {
-        BigInteger current = balance();
-        BigInteger next = current.add(value);
-        setBalance(next);
+        boolean success = EconomyManager.getInstance().addBalance(profile.id(), toDollars(value)).join();
+        BigInteger next = balance();
+        if (!success) {
+            return new EconomyTransaction.Simple(false, Component.literal("Transaction failed"), next, next, value, this);
+        }
         if (currency instanceof SavsEconomyCurrency ecoCurrency) {
             sendFeedback(TranslationHelper.translate("api.economy.balance_add", ecoCurrency.formatValue(value, true)));
         }
-        return new EconomyTransaction.Simple(true, Component.literal("Success"), next, current, value, this);
+        return new EconomyTransaction.Simple(true, Component.literal("Success"), next, next.subtract(value), value, this);
     }
 
     @Override
     public EconomyTransaction decreaseBalance(BigInteger value) {
-        BigInteger current = balance();
-        if (current.compareTo(value) >= 0) {
-            BigInteger next = current.subtract(value);
-            setBalance(next);
-            if (currency instanceof SavsEconomyCurrency ecoCurrency) {
-                sendFeedback(TranslationHelper.translate("api.economy.balance_subtract", ecoCurrency.formatValue(value, true)));
-            }
-            return new EconomyTransaction.Simple(true, Component.literal("Success"), next, current, value.negate(), this);
-        } else {
-            return new EconomyTransaction.Simple(false, Component.literal("Insufficient funds"), current, current, value.negate(), this);
+        // removeBalance refuses, and returns false, when the balance is too low.
+        boolean success = EconomyManager.getInstance().removeBalance(profile.id(), toDollars(value)).join();
+        BigInteger next = balance();
+        if (!success) {
+            return new EconomyTransaction.Simple(false, Component.literal("Insufficient funds"), next, next, value.negate(), this);
         }
+        if (currency instanceof SavsEconomyCurrency ecoCurrency) {
+            sendFeedback(TranslationHelper.translate("api.economy.balance_subtract", ecoCurrency.formatValue(value, true)));
+        }
+        return new EconomyTransaction.Simple(true, Component.literal("Success"), next, next.add(value), value.negate(), this);
+    }
+
+    // The API counts in cents; the economy stores dollars.
+    private static BigDecimal toDollars(BigInteger cents) {
+        return new BigDecimal(cents).divide(new BigDecimal("100"));
     }
 
     private void sendFeedback(Component message) {
