@@ -8,7 +8,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
 import net.minecraft.core.component.DataComponents;
@@ -40,7 +40,7 @@ public class EconomyCommands {
         return EconomyManager.getInstance().getAllPlayerNames().thenApply(names -> {
             List<String> suggestions = new ArrayList<>(names);
             suggestions.addAll(Arrays.asList(context.getSource().getServer().getPlayerNames()));
-            return SharedSuggestionProvider.suggest(suggestions, builder);
+            return SuggestionContext.suggest(suggestions, builder);
         }).thenCompose(f -> f);
     };
 

@@ -7,7 +7,7 @@ import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -33,11 +33,11 @@ public class LogCommand {
                 .then(Commands.argument("target", StringArgumentType.string())
                         .suggests((context, builder) -> {
                             builder.suggest("*");
-                            return SharedSuggestionProvider.suggest(context.getSource().getServer().getPlayerList().getPlayerNamesArray(), builder);
+                            return SuggestionContext.suggest(context.getSource().getServer().getPlayerList().getPlayerNamesArray(), builder);
                         })
                         .then(Commands.argument("time", IntegerArgumentType.integer(1))
                                 .then(Commands.argument("unit", StringArgumentType.string())
-                                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(new String[]{"s", "m", "h", "d"}, builder))
+                                        .suggests((context, builder) -> SuggestionContext.suggest(new String[]{"s", "m", "h", "d"}, builder))
                                         .executes(context -> executeLogSearch(context, 1))
                                         .then(Commands.argument("page", IntegerArgumentType.integer(1))
                                                 .executes(context -> executeLogSearch(context, IntegerArgumentType.getInteger(context, "page"))))))));

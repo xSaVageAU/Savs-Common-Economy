@@ -45,8 +45,8 @@ dependencies {
 	include(implementation("org.reactivestreams:reactive-streams:1.0.4"))
 
 	// Permissions API
-	implementation "me.lucko:fabric-permissions-api:0.7.0"
-	include "me.lucko:fabric-permissions-api:0.7.0"
+	implementation "me.lucko:fabric-permissions-api:0.7.2"
+	include "me.lucko:fabric-permissions-api:0.7.2"
 
 	// Common Economy API
 	include(implementation("eu.pb4:common-economy-api:2.0.0"))
