@@ -1,13 +1,14 @@
 package savage.commoneconomy.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -29,24 +30,24 @@ public class LogCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("ecolog")
-                .requires(source -> PermissionsHelper.check(source, "savscommoneconomy.admin", 2))
-                .then(Commands.argument("target", StringArgumentType.string())
-                        .suggests((context, builder) -> {
+                .requires(PermissionsHelper.require("savscommoneconomy.admin", 2))
+                .then(Commands.argument("target", StringArgument.string())
+                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
                             builder.suggest("*");
-                            return SuggestionContext.suggest(context.getSource().getServer().getPlayerList().getPlayerNamesArray(), builder);
-                        })
-                        .then(Commands.argument("time", IntegerArgumentType.integer(1))
-                                .then(Commands.argument("unit", StringArgumentType.string())
-                                        .suggests((context, builder) -> SuggestionContext.suggest(new String[]{"s", "m", "h", "d"}, builder))
+                            return SuggestionContext.suggest(server.getPlayerList().getPlayerNamesArray(), builder);
+                        }))
+                        .then(Commands.argument("time", IntegerArgument.integer(1))
+                                .then(Commands.argument("unit", StringArgument.string())
+                                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> SuggestionContext.suggest(new String[]{"s", "m", "h", "d"}, builder)))
                                         .executes(context -> executeLogSearch(context, 1))
-                                        .then(Commands.argument("page", IntegerArgumentType.integer(1))
-                                                .executes(context -> executeLogSearch(context, IntegerArgumentType.getInteger(context, "page"))))))));
+                                        .then(Commands.argument("page", IntegerArgument.integer(1))
+                                                .executes(context -> executeLogSearch(context, IntegerArgument.getInteger(context, "page"))))))));
     }
 
     private static int executeLogSearch(CommandContext<CommandSourceStack> context, int page) {
-        String target = StringArgumentType.getString(context, "target");
-        int time = IntegerArgumentType.getInteger(context, "time");
-        String unit = StringArgumentType.getString(context, "unit");
+        String target = StringArgument.getString(context, "target");
+        int time = IntegerArgument.getInteger(context, "time");
+        String unit = StringArgument.getString(context, "unit");
 
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime cutoff;

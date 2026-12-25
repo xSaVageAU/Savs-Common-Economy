@@ -1,9 +1,13 @@
 package savage.commoneconomy.util;
 
+import net.fabricmc.fabric.api.permission.v1.PermissionContext;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import savage.commoneconomy.config.ConfigManager;
+
+import java.util.function.Predicate;
 
 /**
  * Utility for checking permissions.
@@ -43,5 +47,23 @@ public class PermissionsHelper {
     public static boolean check(ServerPlayer player, String permission, int fallbackLevel) {
         int actualLevel = ConfigManager.getPermissions().permissions.getOrDefault(permission, fallbackLevel);
         return Permissions.check(player, permission, actualLevel);
+    }
+
+    /**
+     * Permission check for a command's requires(...). Since 26.4 the game refuses to start with a
+     * plain lambda there, so this wraps the normal check in Fabric's supported predicate.
+     */
+    public static Predicate<CommandSourceStack> require(String permission, int fallbackLevel) {
+        return PermissionPredicates.custom(context -> {
+            CommandSourceStack source = context.get(PermissionContext.COMMAND_SOURCE_STACK);
+            return source != null && check(source, permission, fallbackLevel);
+        }, false);
+    }
+
+    /**
+     * Overload for boolean default (true = anyone, false = op only).
+     */
+    public static Predicate<CommandSourceStack> require(String permission, boolean anyone) {
+        return require(permission, anyone ? 0 : 2);
     }
 }

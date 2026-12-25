@@ -1,7 +1,7 @@
 package savage.commoneconomy.shop;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
+import net.minecraft.commands.arguments.DoubleArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
@@ -32,30 +32,30 @@ public class ShopCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("shop")
                 .then(Commands.literal("create")
-                        .requires(source -> PermissionsHelper.check(source, "savscommoneconomy.shop.create", true))
+                        .requires(PermissionsHelper.require("savscommoneconomy.shop.create", true))
                         .then(Commands.literal("sell")
-                                .then(Commands.argument("price", DoubleArgumentType.doubleArg(0))
+                                .then(Commands.argument("price", DoubleArgument.doubleArg(0))
                                         .executes(ctx -> createShop(ctx, false))))
                         .then(Commands.literal("buy")
-                                .then(Commands.argument("price", DoubleArgumentType.doubleArg(0))
+                                .then(Commands.argument("price", DoubleArgument.doubleArg(0))
                                         .executes(ctx -> createShop(ctx, true)))))
                 .then(Commands.literal("info")
-                        .requires(source -> PermissionsHelper.check(source, "savscommoneconomy.shop.info", true))
+                        .requires(PermissionsHelper.require("savscommoneconomy.shop.info", true))
                         .executes(ShopCommands::shopInfo))
                 .then(Commands.literal("list")
-                        .requires(source -> PermissionsHelper.check(source, "savscommoneconomy.shop.list", true))
+                        .requires(PermissionsHelper.require("savscommoneconomy.shop.list", true))
                         .executes(ShopCommands::listShops))
                 .then(Commands.literal("admin")
-                        .requires(source -> PermissionsHelper.check(source, "savscommoneconomy.admin", 2))
+                        .requires(PermissionsHelper.require("savscommoneconomy.admin", 2))
                         .executes(ShopCommands::makeAdmin))
                 .then(Commands.literal("remove")
-                        .requires(source -> PermissionsHelper.check(source, "savscommoneconomy.shop.remove", true))
+                        .requires(PermissionsHelper.require("savscommoneconomy.shop.remove", true))
                         .executes(ShopCommands::toggleRemoveMode)));
     }
 
     private static int createShop(CommandContext<CommandSourceStack> context, boolean buying) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
-        BigDecimal price = BigDecimal.valueOf(DoubleArgumentType.getDouble(context, "price"));
+        BigDecimal price = BigDecimal.valueOf(DoubleArgument.getDouble(context, "price"));
         ItemStack heldItem = player.getMainHandItem();
 
         if (heldItem.isEmpty()) {

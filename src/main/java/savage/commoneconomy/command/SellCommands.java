@@ -1,8 +1,8 @@
 package savage.commoneconomy.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
@@ -30,29 +30,29 @@ public class SellCommands {
 
         // /worth
         dispatcher.register(Commands.literal("worth")
-                .requires(source -> PermissionsHelper.check(source, "savscommoneconomy.command.worth", true))
+                .requires(PermissionsHelper.require("savscommoneconomy.command.worth", true))
                 .executes(SellCommands::checkHandWorth)
                 .then(Commands.literal("all")
                         .executes(SellCommands::checkAllWorth))
                 .then(Commands.literal("list")
                         .executes(SellCommands::listWorth))
-                .then(Commands.argument("item", StringArgumentType.string())
+                .then(Commands.argument("item", StringArgument.string())
                         .executes(SellCommands::checkItemWorth)));
 
         // /sell
         dispatcher.register(Commands.literal("sell")
-                .requires(source -> PermissionsHelper.check(source, "savscommoneconomy.command.sell", true))
+                .requires(PermissionsHelper.require("savscommoneconomy.command.sell", true))
                 .executes(SellCommands::sellHand)
                 .then(Commands.literal("all")
                         .executes(SellCommands::sellAll)));
                         
         // /buy <item> [amount]
         dispatcher.register(Commands.literal("buy")
-                .requires(source -> PermissionsHelper.check(source, "savscommoneconomy.command.buy", true))
-                .then(Commands.argument("item", StringArgumentType.string())
+                .requires(PermissionsHelper.require("savscommoneconomy.command.buy", true))
+                .then(Commands.argument("item", StringArgument.string())
                         .executes(ctx -> buyItem(ctx, 1))
-                        .then(Commands.argument("amount", IntegerArgumentType.integer(1, 6400))
-                                .executes(ctx -> buyItem(ctx, IntegerArgumentType.getInteger(ctx, "amount"))))));
+                        .then(Commands.argument("amount", IntegerArgument.integer(1, 6400))
+                                .executes(ctx -> buyItem(ctx, IntegerArgument.getInteger(ctx, "amount"))))));
     }
 
     private static int checkHandWorth(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
@@ -138,7 +138,7 @@ public class SellCommands {
     }
 
     private static int checkItemWorth(CommandContext<CommandSourceStack> context) {
-        String itemId = StringArgumentType.getString(context, "item");
+        String itemId = StringArgument.getString(context, "item");
         BigDecimal price = EconomyManager.getInstance().getSellPrice(itemId);
 
         if (price.compareTo(BigDecimal.ZERO) <= 0) {
@@ -240,7 +240,7 @@ public class SellCommands {
 
     private static int buyItem(CommandContext<CommandSourceStack> context, int amount) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
-        String itemInput = StringArgumentType.getString(context, "item");
+        String itemInput = StringArgument.getString(context, "item");
         
         Item item = BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.Identifier.parse(itemInput))
                 .orElse(Items.AIR);

@@ -1,14 +1,15 @@
 package savage.commoneconomy.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.DoubleArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import savage.commoneconomy.EconomyManager;
@@ -29,43 +30,43 @@ import java.util.UUID;
  */
 public class AdminEconomyCommands {
 
-    private static final SuggestionProvider<CommandSourceStack> PLAYER_SUGGESTIONS = (context, builder) -> {
+    private static final SuggestionProvider<CommandSourceStack> PLAYER_SUGGESTIONS = SuggestionProviders.serverOnly((server, context, builder) -> {
         return EconomyManager.getInstance().getAllPlayerNames().thenApply(names -> {
             List<String> suggestions = new ArrayList<>(names);
-            suggestions.addAll(Arrays.asList(context.getSource().getServer().getPlayerNames()));
+            suggestions.addAll(Arrays.asList(server.getPlayerNames()));
             return SuggestionContext.suggest(suggestions, builder);
         }).thenCompose(f -> f);
-    };
+    });
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         // /givemoney <target> <amount>
         dispatcher.register(Commands.literal("givemoney")
-                .requires(source -> PermissionsHelper.check(source, "savscommoneconomy.admin", 2))
-                .then(Commands.argument("target", StringArgumentType.string())
+                .requires(PermissionsHelper.require("savscommoneconomy.admin", 2))
+                .then(Commands.argument("target", StringArgument.string())
                         .suggests(PLAYER_SUGGESTIONS)
-                        .then(Commands.argument("amount", DoubleArgumentType.doubleArg(0))
+                        .then(Commands.argument("amount", DoubleArgument.doubleArg(0))
                                 .executes(AdminEconomyCommands::giveMoney))));
 
         // /takemoney <target> <amount>
         dispatcher.register(Commands.literal("takemoney")
-                .requires(source -> PermissionsHelper.check(source, "savscommoneconomy.admin", 2))
-                .then(Commands.argument("target", StringArgumentType.string())
+                .requires(PermissionsHelper.require("savscommoneconomy.admin", 2))
+                .then(Commands.argument("target", StringArgument.string())
                         .suggests(PLAYER_SUGGESTIONS)
-                        .then(Commands.argument("amount", DoubleArgumentType.doubleArg(0))
+                        .then(Commands.argument("amount", DoubleArgument.doubleArg(0))
                                 .executes(AdminEconomyCommands::takeMoney))));
 
         // /setmoney <target> <amount>
         dispatcher.register(Commands.literal("setmoney")
-                .requires(source -> PermissionsHelper.check(source, "savscommoneconomy.admin", 2))
-                .then(Commands.argument("target", StringArgumentType.string())
+                .requires(PermissionsHelper.require("savscommoneconomy.admin", 2))
+                .then(Commands.argument("target", StringArgument.string())
                         .suggests(PLAYER_SUGGESTIONS)
-                        .then(Commands.argument("amount", DoubleArgumentType.doubleArg(0))
+                        .then(Commands.argument("amount", DoubleArgument.doubleArg(0))
                                 .executes(AdminEconomyCommands::setMoney))));
 
         // /resetmoney <target>
         dispatcher.register(Commands.literal("resetmoney")
-                .requires(source -> PermissionsHelper.check(source, "savscommoneconomy.admin", 2))
-                .then(Commands.argument("target", StringArgumentType.string())
+                .requires(PermissionsHelper.require("savscommoneconomy.admin", 2))
+                .then(Commands.argument("target", StringArgument.string())
                         .suggests(PLAYER_SUGGESTIONS)
                         .executes(AdminEconomyCommands::resetMoney)));
     }
@@ -74,8 +75,8 @@ public class AdminEconomyCommands {
 
 
     private static int giveMoney(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        String targetName = StringArgumentType.getString(context, "target");
-        BigDecimal amount = BigDecimal.valueOf(DoubleArgumentType.getDouble(context, "amount"));
+        String targetName = StringArgument.getString(context, "target");
+        BigDecimal amount = BigDecimal.valueOf(DoubleArgument.getDouble(context, "amount"));
         
         lookupUUID(context, targetName).thenAccept(targetUUID -> {
             if (targetUUID == null) {
@@ -96,8 +97,8 @@ public class AdminEconomyCommands {
     }
 
     private static int takeMoney(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        String targetName = StringArgumentType.getString(context, "target");
-        BigDecimal amount = BigDecimal.valueOf(DoubleArgumentType.getDouble(context, "amount"));
+        String targetName = StringArgument.getString(context, "target");
+        BigDecimal amount = BigDecimal.valueOf(DoubleArgument.getDouble(context, "amount"));
         
         lookupUUID(context, targetName).thenAccept(targetUUID -> {
             if (targetUUID == null) {
@@ -120,8 +121,8 @@ public class AdminEconomyCommands {
     }
 
     private static int setMoney(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        String targetName = StringArgumentType.getString(context, "target");
-        BigDecimal amount = BigDecimal.valueOf(DoubleArgumentType.getDouble(context, "amount"));
+        String targetName = StringArgument.getString(context, "target");
+        BigDecimal amount = BigDecimal.valueOf(DoubleArgument.getDouble(context, "amount"));
         
         lookupUUID(context, targetName).thenAccept(targetUUID -> {
             if (targetUUID == null) {
@@ -141,7 +142,7 @@ public class AdminEconomyCommands {
     }
 
     private static int resetMoney(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        String targetName = StringArgumentType.getString(context, "target");
+        String targetName = StringArgument.getString(context, "target");
         
         lookupUUID(context, targetName).thenAccept(targetUUID -> {
             if (targetUUID == null) {

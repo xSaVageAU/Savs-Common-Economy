@@ -1,14 +1,15 @@
 package savage.commoneconomy.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.DoubleArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
 import net.minecraft.core.component.DataComponents;
@@ -36,46 +37,46 @@ import java.util.concurrent.CompletableFuture;
  */
 public class EconomyCommands {
 
-    private static final SuggestionProvider<CommandSourceStack> PLAYER_SUGGESTIONS = (context, builder) -> {
+    private static final SuggestionProvider<CommandSourceStack> PLAYER_SUGGESTIONS = SuggestionProviders.serverOnly((server, context, builder) -> {
         return EconomyManager.getInstance().getAllPlayerNames().thenApply(names -> {
             List<String> suggestions = new ArrayList<>(names);
-            suggestions.addAll(Arrays.asList(context.getSource().getServer().getPlayerNames()));
+            suggestions.addAll(Arrays.asList(server.getPlayerNames()));
             return SuggestionContext.suggest(suggestions, builder);
         }).thenCompose(f -> f);
-    };
+    });
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         // /bal and /balance
         var balCommand = Commands.literal("bal")
-                .requires(source -> PermissionsHelper.check(source, "savscommoneconomy.command.bal", true))
+                .requires(PermissionsHelper.require("savscommoneconomy.command.bal", true))
                 .executes(EconomyCommands::checkSelfBalance)
-                .then(Commands.argument("target", StringArgumentType.string())
-                        .requires(source -> PermissionsHelper.check(source, "savscommoneconomy.command.bal.others", true))
+                .then(Commands.argument("target", StringArgument.string())
+                        .requires(PermissionsHelper.require("savscommoneconomy.command.bal.others", true))
                         .suggests(PLAYER_SUGGESTIONS)
                         .executes(EconomyCommands::checkOtherBalance));
 
-        dispatcher.register(balCommand);
+        var balNode = dispatcher.register(balCommand);
         dispatcher.register(Commands.literal("balance")
                 .requires(balCommand.getRequirement())
                 .executes(EconomyCommands::checkSelfBalance)
-                .redirect(balCommand.build())); // Alias
+                .redirect(balNode)); // Alias
 
         // /pay <target> <amount>
         dispatcher.register(Commands.literal("pay")
-                .requires(source -> PermissionsHelper.check(source, "savscommoneconomy.command.pay", true))
-                .then(Commands.argument("target", StringArgumentType.string())
+                .requires(PermissionsHelper.require("savscommoneconomy.command.pay", true))
+                .then(Commands.argument("target", StringArgument.string())
                         .suggests(PLAYER_SUGGESTIONS)
-                        .then(Commands.argument("amount", DoubleArgumentType.doubleArg(0.01))
+                        .then(Commands.argument("amount", DoubleArgument.doubleArg(0.01))
                                 .executes(EconomyCommands::pay))));
 
         dispatcher.register(Commands.literal("withdraw")
-                .requires(source -> PermissionsHelper.check(source, "savscommoneconomy.command.withdraw", true))
-                .then(Commands.argument("amount", DoubleArgumentType.doubleArg(0.01))
+                .requires(PermissionsHelper.require("savscommoneconomy.command.withdraw", true))
+                .then(Commands.argument("amount", DoubleArgument.doubleArg(0.01))
                         .executes(EconomyCommands::withdraw)));
 
         // /baltop and /balancetop
         var baltopCommand = Commands.literal("baltop")
-                .requires(source -> PermissionsHelper.check(source, "savscommoneconomy.command.baltop", true))
+                .requires(PermissionsHelper.require("savscommoneconomy.command.baltop", true))
                 .executes(EconomyCommands::balTop);
 
         dispatcher.register(baltopCommand);
@@ -95,7 +96,7 @@ public class EconomyCommands {
     }
 
     private static int checkOtherBalance(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        String targetName = StringArgumentType.getString(context, "target");
+        String targetName = StringArgument.getString(context, "target");
         
         lookupUUID(context, targetName).thenAccept(targetUUID -> {
             if (targetUUID == null) {
@@ -114,8 +115,8 @@ public class EconomyCommands {
 
     private static int pay(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer sender = context.getSource().getPlayer();
-        String targetName = StringArgumentType.getString(context, "target");
-        BigDecimal amount = BigDecimal.valueOf(DoubleArgumentType.getDouble(context, "amount"));
+        String targetName = StringArgument.getString(context, "target");
+        BigDecimal amount = BigDecimal.valueOf(DoubleArgument.getDouble(context, "amount"));
 
         lookupUUID(context, targetName).thenAccept(targetUUID -> {
             if (targetUUID == null) {
@@ -152,7 +153,7 @@ public class EconomyCommands {
 
     private static int withdraw(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer sender = context.getSource().getPlayerOrException();
-        double amountDouble = DoubleArgumentType.getDouble(context, "amount");
+        double amountDouble = DoubleArgument.getDouble(context, "amount");
         BigDecimal amount = BigDecimal.valueOf(amountDouble);
 
         var server = context.getSource().getServer();
